@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scan & Validasi Barcode Angka</title>
+    <!-- Memanggil library scanner dari CDN -->
+    <script src="https://unpkg.com/html5-qrcode"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            text-align: center;
+            margin: 20px;
+            background-color: #f4f4f9;
+        }
+        #reader {
+            width: 100%;
+            max-width: 500px;
+            margin: 0 auto;
+            border: 2px solid #333;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        #result {
+            font-size: 1.2rem;
+            font-weight: bold;
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 5px;
+            background-color: #e9ecef;
+        }
+        .registered-list {
+            margin-top: 20px;
+            text-align: left;
+            font-size: 0.9rem;
+            color: #555;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Scanner Barcode / QR Code</h2>
+    <p>Hanya angka yang terdaftar di bawah ini yang akan valid:</p>
+    
+    <!-- Daftar angka acak yang didaftarkan (whitelist) -->
+    <div class="registered-list">
+        <strong>Angka Terdaftar:</strong>
+        <span id="whitelist-view"></span>
+    </div>
+    
+    <br>
+    <!-- Tempat kamera scanner muncul -->
+    <div id="reader"></div>
+    
+    <!-- Tempat status scanner -->
+    <div id="result">Siap men-scan...</div>
+</div>
+
+<script>
+    // 1. DAFTAR ANGKA ACAK YANG DIDAFTARKAN
+    const angkaTerdaftar = ["12345", "987654", "555123", "888999", "02134"];
+
+    // Tampilkan daftar angka di layar
+    document.getElementById('whitelist-view').innerText = angkaTerdaftar.join(", ");
+
+    // Variable untuk mengunci scanner sementara saat pop-up muncul
+    let isProcessing = false;
+
+    // 2. FUNGSI UNTUK MEMBUAT SUARA BEEP (Tanpa file mp3)
+    function playSuccessSound() {
+        const context = new (window.AudioContext || window.webkitAudioContext)();
+        const oscillator = context.createOscillator();
+        const gainNode = context.createGain();
+        
+        oscillator.type = 'sine';
+        oscillator.frequency.setValueAtTime(880, context.currentTime); // Nada tinggi (A5)
+        gainNode.gain.setValueAtTime(0.1, context.currentTime); // Volume
+        
+        oscillator.connect(gainNode);
+        gainNode.connect(context.destination);
+        
+        oscillator.start();
+        oscillator.stop(context.currentTime + 0.2); // Bunyi selama 0.2 detik
+    }
+
+    // 3. FUNGSI KETIKA SCANNER BERHASIL MEMBACA BARCODE
+    function onScanSuccess(decodedText, decodedResult) {
+        // Jika sedang ada pop-up terbuka, abaikan scan selanjutnya dulu
+        if (isProcessing) return; 
+        
+        const resultDiv = document.getElementById('result');
+        const hasilScan = decodedText.trim();
+
+        // Kunci proses scan
+        isProcessing = true;
+
+        // Cek apakah hasil scan ada di dalam daftar angkaTerdaftar
+        if (angkaTerdaftar.includes(hasilScan)) {
+            // Pemutar Suara Berhasil
+            playSuccessSound();
+            
+            resultDiv.style.backgroundColor = "#d4edda";
+            resultDiv.style.color = "#155724";
+            resultDiv.innerHTML = `✅ BERHASIL: ${hasilScan}`;
+
+            // Tampilkan Pop-up Sukses (Bawaan Browser)
+            setTimeout(() => {
+                alert(`🎉 BERHASIL!\nAngka terdaftar ditemukan: ${hasilScan}`);
+                isProcessing = false; // Buka kunci scan setelah pop-up ditutup
+            }, 100);
+
+        } else {
+            resultDiv.style.backgroundColor = "#f8d7da";
+            resultDiv.style.color = "#721c24";
+            resultDiv.innerHTML = `❌ GAGAL: ${hasilScan}`;
+
+            // Tampilkan Pop-up Gagal (Bawaan Browser)
+            setTimeout(() => {
+                alert(`🚨 GAGAL!\nAngka (${hasilScan}) TIDAK TERDAFTAR dalam sistem.`);
+                isProcessing = false; // Buka kunci scan setelah pop-up ditutup
+            }, 100);
+        }
+    }
+
+    function onScanFailure(error) {
+        // Abaikan error pembacaan (kamu bisa un-comment jika ingin debug)
+        // console.warn(`Code scan error = ${error}`);
+    }
+
+    // 4. MENJALANKAN SCANNER KAMERA
+    let html5QrcodeScanner = new Html5QrcodeScanner(
+        "reader", 
+        { fps: 10, qrbox: {width: 250, height: 250} }, 
+        /* verbose= */ false
+    );
+    html5QrcodeScanner.render(onScanSuccess, onScanFailure);
+</script>
+
+</body>
+</html>
